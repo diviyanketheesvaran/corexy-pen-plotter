@@ -1,0 +1,3 @@
+svgelements
+numpy
+matplotlib
