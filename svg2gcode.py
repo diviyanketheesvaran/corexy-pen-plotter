@@ -23,8 +23,8 @@ from svgelements import SVG, Path, Shape, Move, Line, Close
 
 # settings
 
-PAPER_W = 230.0          # paper width, mm
-PAPER_H = 230.0          # paper height, mm
+PAPER_W = 216.0          # paper width, mm
+PAPER_H = 216.0          # paper height, mm
 MARGIN = 10.0            # blank border kept on every side, mm
 TOL_MM = 0.1             # longest straight piece used to draw a curve, mm
 
