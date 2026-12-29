@@ -1,0 +1,200 @@
+% CoreXY Pen Plotter - electrical schematic (A3 landscape)
+% Build:  pdflatex wiring-diagram.tex
+\documentclass[border=0pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage[american, siunitx]{circuitikz}
+\usepackage{siunitx}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usetikzlibrary{calc}
+
+\sisetup{detect-all}
+\ctikzset{bipoles/length=1.05cm}
+\newcommand{\gc}[1]{\texttt{#1}}          % G-code / GRBL command
+\newcommand{\pin}[1]{{\scriptsize\sffamily #1}}
+
+\tikzset{
+  blk/.style   = {draw, line width=0.9pt},
+  sub/.style   = {draw, line width=0.6pt},
+  ghost/.style = {draw, dashed, line width=0.5pt},
+  lbl/.style   = {font=\small\sffamily, align=left},
+  tiny/.style  = {font=\scriptsize\sffamily, align=left},
+  head/.style  = {font=\sffamily\bfseries\large},
+}
+
+\begin{document}
+\begin{circuitikz}[line width=0.7pt, x=1cm, y=1cm]
+
+% ===================================================================== FRAME
+\fill[white] (-1,-1) rectangle (41,28.7);
+\draw[line width=1.6pt] (-0.6,-0.6) rectangle (40.6,28.3);
+\draw[line width=0.8pt] (0,0) rectangle (40,27.7);
+\draw[line width=0.8pt] (0,10.6) -- (40,10.6);   % schematic / notes
+\draw[line width=0.8pt] (0,2.6) -- (40,2.6);     % notes / title block
+\draw[line width=0.6pt] (14.2,2.6) -- (14.2,10.6);
+
+% ===================================================================== U1: UNO + SHIELD
+\draw[blk] (14,13.4) rectangle (26,23.6);
+\node[font=\sffamily\bfseries, anchor=north west] at (14.2,23.35) {U1};
+\node[lbl, anchor=south] at (20,13.6) {\textbf{Arduino Uno R3 + CNC Shield V3}\\[-1pt]
+      \footnotesize GRBL 1.1h (variable-spindle / servo build)};
+
+% driver sub-blocks
+\draw[sub] (15.7,19.6) rectangle (19.7,22.3);
+\node[lbl, align=center] at (17.7,20.95) {A4988 \;(X)\\[-1pt]\footnotesize MS1--3 on: $1/16$};
+\draw[sub] (20.3,19.6) rectangle (24.1,22.3);
+\node[lbl, align=center] at (22.2,20.95) {A4988 \;(Y)\\[-1pt]\footnotesize MS1--3 on: $1/16$};
+\draw[ghost] (20.3,16.4) rectangle (23.2,18.9);
+\node[tiny, align=center, gray] at (21.75,17.65) {Z driver\\not fitted};
+
+% ----- left pins: power terminal
+\draw (13.4,21) -- (14,21);   \node[tiny, anchor=west] at (14.1,21) {\pin{+12 V}};
+\draw (13.4,19.5) -- (14,19.5); \node[tiny, anchor=west] at (14.1,19.5) {\pin{GND}};
+\node[tiny, anchor=west, gray] at (14.1,20.25) {\pin{screw term.}};
+
+% ----- top pins: motor headers  (order on shield: 2B 2A 1A 1B)
+\foreach \x/\n in {15.2/2B, 16.8/2A, 17.6/1A, 19.2/1B} {
+  \draw (\x,23.6) -- (\x,24.25);
+  \node[tiny, anchor=north] at (\x,23.55) {\pin{\n}};
+}
+\foreach \x/\n in {20.8/2B, 22.4/2A, 23.2/1A, 24.8/1B} {
+  \draw (\x,23.6) -- (\x,24.25);
+  \node[tiny, anchor=north] at (\x,23.55) {\pin{\n}};
+}
+\node[tiny, anchor=north, gray] at (17.2,23.1) {\pin{X header}};
+\node[tiny, anchor=north, gray] at (22.8,23.1) {\pin{Y header}};
+
+% ----- right pins
+\foreach \y/\n in {22.5/{X$-$ \;S (D9)}, 20.5/{Y$-$ \;S (D10)}, 18.4/{Z$+$ \;S (D11, PWM)}, 16.4/{+5 V}, 14.6/{GND}} {
+  \draw (26,\y) -- (26.6,\y);
+  \node[tiny, anchor=east] at (25.9,\y) {\pin{\n}};
+}
+
+% ----- bottom pin: USB
+\draw (16,13.4) -- (16,12.6);
+\node[tiny, anchor=south] at (16,13.45) {\pin{USB-B}};
+
+% ===================================================================== M1, M2 STEPPERS
+\draw[ghost] (14.6,24.25) rectangle (19.8,27.2);
+\draw[ghost] (20.2,24.25) rectangle (25.75,27.2);
+\node[lbl, anchor=north west] at (14.7,27.15) {\textbf{M1}\; Motor A \scriptsize rear-left, belt $z=\SI{100}{mm}$};
+\node[lbl, anchor=north west] at (20.3,27.15) {\textbf{M2}\; Motor B \scriptsize rear-right, belt $z=\SI{112}{mm}$};
+% coils
+\draw (15.2,24.25) -- (15.2,25.4) to[L, l_=\small$\phi_B$] (16.8,25.4) -- (16.8,24.25);
+\draw (17.6,24.25) -- (17.6,25.4) to[L, l_=\small$\phi_A$] (19.2,25.4) -- (19.2,24.25);
+\draw (20.8,24.25) -- (20.8,25.4) to[L, l_=\small$\phi_B$] (22.4,25.4) -- (22.4,24.25);
+\draw (23.2,24.25) -- (23.2,25.4) to[L, l_=\small$\phi_A$] (24.8,25.4) -- (24.8,24.25);
+\node[tiny, gray] at (17.2,26.35) {NEMA 17, 4-wire bipolar};
+\node[tiny, gray] at (22.8,26.35) {NEMA 17, 4-wire bipolar};
+
+% ===================================================================== POWER INPUT
+\node[head, anchor=west] at (0.6,26.9) {POWER};
+% PSU
+\draw (3,17.4) to[battery1, l_={\shortstack[r]{\sffamily PS1\\ \SI{12}{V} DC\\ $\geq$\SI{3}{A}}}, invert] (3,21.6);
+\draw (3,21.6) -- (3,23) to[fuse, l={\sffamily F1 \;\SI{5}{A}}] (7.2,23)
+      to[spst, l={\sffamily SW1 \;On/Off}] (10.8,23) -- (10.8,21) -- (13.4,21);
+\draw (3,17.4) -- (3,16.6) -- (12,16.6) -- (12,19.5) -- (13.4,19.5);
+\draw (12,16.6) -- (12,16.2) node[ground]{};
+\node[tiny, anchor=north] at (5.1,22.55) {fuse nearest the supply};
+\node[tiny, anchor=north] at (7.5,16.5) {return: no fuse, no switch};
+\fill (12,16.6) circle (2pt);
+% wire gauge
+\node[tiny, anchor=west, gray] at (11,21.35) {18 AWG};
+
+% ===================================================================== PC
+\draw[blk] (2.2,11.3) rectangle (8,13.9);
+\node[lbl, align=center] at (5.1,12.6) {\textbf{PC}\\[-1pt]\footnotesize Universal Gcode Sender\\[-2pt]\footnotesize \SI{115200}{baud}};
+\draw (8,12.6) -- (16,12.6);
+\node[tiny, anchor=south] at (12,12.65) {USB: data + \SI{5}{V} logic / servo supply};
+
+% ===================================================================== LIMIT SWITCHES
+\node[head, anchor=west] at (27.2,26.9) {INPUTS / OUTPUTS};
+% S1
+\draw (26.6,22.5) -- (28.4,22.5) to[nos, l={\sffamily S1}] (30.2,22.5) -- (30.8,22.5) -- (30.8,22.1) node[ground]{};
+\node[tiny, anchor=west] at (31.3,22.7) {\textbf{S1}  X$-$ limit, C--NO\\on left Y-carriage shelf};
+\node[tiny] at (28.25,22.8) {C};  \node[tiny] at (30.35,22.8) {NO};
+% S2
+\draw (26.6,20.5) -- (28.4,20.5) to[nos, l={\sffamily S2}] (30.2,20.5) -- (30.8,20.5) -- (30.8,20.1) node[ground]{};
+\node[tiny, anchor=west] at (31.3,20.7) {\textbf{S2}  Y$-$ limit, C--NO\\on Y switch post (front)};
+\node[tiny] at (28.25,20.8) {C};  \node[tiny] at (30.35,20.8) {NO};
+
+% ===================================================================== SERVO + EXTENSION
+% J1 extension
+\draw (26.6,18.4) -- (31.6,18.4);
+\draw (26.6,16.4) -- (31.6,16.4);
+\draw (26.6,14.6) -- (31.6,14.6);
+\draw[ghost] (28.2,14.1) rectangle (30.2,18.9);
+\node[tiny, align=center] at (29.2,19.3) {\textbf{J1}  extension};
+\node[tiny, align=center, gray] at (29.2,13.75) {$\approx$\SI{1}{m}, 3-wire,\\soldered + heat-shrink};
+\node[tiny, anchor=south] at (27.4,18.4) {signal};
+\node[tiny, anchor=south] at (27.4,16.4) {+5 V};
+\node[tiny, anchor=south] at (27.4,14.6) {0 V};
+\node[tiny, anchor=south, gray] at (31,18.4) {orange};
+\node[tiny, anchor=south, gray] at (31,16.4) {red};
+\node[tiny, anchor=south, gray] at (31,14.6) {brown};
+% servo block
+\draw[blk] (31.6,13.9) rectangle (36.4,19.1);
+\node[tiny, anchor=west] at (31.7,18.4) {\pin{SIG}};
+\node[tiny, anchor=west] at (31.7,16.4) {\pin{V+}};
+\node[tiny, anchor=west] at (31.7,14.6) {\pin{GND}};
+\draw (34.6,16.6) circle (0.75);
+\node[font=\sffamily\bfseries] at (34.6,16.6) {M};
+\node[lbl, anchor=north west] at (31.6,13.6) {\textbf{M3}\; Pen-lift servo\\[-1pt]\footnotesize SG90 / MG90, horn lifts collar};
+\node[tiny, anchor=north west] at (31.7,19.05) {\pin{PWM \SI{50}{Hz}}};
+
+% ===================================================================== GENERAL NOTES
+\node[anchor=north west, text width=13.2cm, font=\small] at (0.4,10.35) {%
+\textbf{\sffamily GENERAL NOTES}
+\begin{enumerate}[leftmargin=1.4em, itemsep=1.5pt, topsep=3pt, label=\arabic*.]
+  \item Resolution with GT2 belt and 20-tooth pulleys:
+        $\dfrac{\SI{200}{steps/rev}\times 16}{\SI{2}{mm}\times 20} = \SI{80}{steps/mm}$
+        (\gc{\$100} $=$ \gc{\$101} $=80$).
+  \item Driver current limit: $V_\mathrm{ref} = 8\,I_\mathrm{max}\,R_\mathrm{s}$.
+        With $R_\mathrm{s} = \SI{0.100}{\ohm}$ and $I_\mathrm{max} = \SI{1.0}{A}$:
+        $V_\mathrm{ref} = \SI{0.80}{V}$.
+  \item CoreXY: $A = X + Y$, $B = X - Y$. M1 $\to$ X header, M2 $\to$ Y header.
+  \item In the variable-spindle build, spindle PWM is on D11 (shield Z$+$/Z$-$ endstop pins) and drives M3.
+        Pen up/down $=$ two \gc{M3 S}$n$ values. Never send \gc{M5}, \gc{M2} or \gc{M30} (they force $S=0$).
+  \item S1, S2 are active-low with internal pull-ups (\gc{\$5=0}); wire common (C) and normally-open (NO) only.
+  \item Servo draws from USB \SI{5}{V} ($\leq$\SI{500}{mA}). If U1 resets on pen moves, feed V$+$ from a
+        12$\to$\SI{5}{V} buck converter and tie its 0\,V to GND.
+  \item Keep all cables out of $z = $ \SIrange{97}{115}{mm} (belt planes); slack loops at the left Y carriage.
+        Never connect or disconnect a motor with \SI{12}{V} applied.
+\end{enumerate}};
+
+% ===================================================================== TESTS
+\node[anchor=north west, text width=25.3cm, font=\small] at (14.5,10.35) {%
+\textbf{\sffamily PRE-POWER AND COMMISSIONING TESTS}\quad{\footnotesize (in order; stop at the first failure)}\\[3pt]
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{@{}l l X >{\raggedright\arraybackslash}p{5.4cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Test} & \textbf{Procedure} & \textbf{Pass criterion}\\
+\midrule
+T1 & Polarity       & U1 unplugged, SW1 on; meter $+$ probe on the \pin{+12 V} terminal, $-$ on \pin{GND}. & $\SI{+12.0}{V} \pm \SI{0.5}{V}$ \\
+T2 & Fuse / switch  & SW1 off; measure the terminal again.                                                & $< \SI{0.1}{V}$ \\
+T3 & Coil pairs     & Motors unplugged; resistance between leads of each motor.                           & \SIrange{1.5}{3}{\ohm} per pair; open across pairs \\
+T4 & $V_\mathrm{ref}$ & \SI{12}{V} on, motors unplugged; meter from the driver trim-pot wiper to GND.     & $\SI{0.80}{V} \pm \SI{0.02}{V}$ \\
+T5 & GRBL link      & UGS at \SI{115200}{baud}; send \gc{\$\$}.                                           & settings listed, \gc{\$100=80} \\
+T6 & Limit inputs   & Press S1, then S2; send \gc{?} while each is held.                                  & \gc{Pn:X} / \gc{Pn:Y} only while pressed \\
+T7 & Servo          & Send \gc{M3 S90}, then \gc{M3 S200}, ten times.                                      & pen lifts $\approx$\SI{4}{mm}, no reset \\
+T8 & Kinematics     & Jog $\Delta X = +\SI{10}{mm}$, then $\Delta Y = +\SI{10}{mm}$.                       & pure X / Y motion, correct sign$^{\dagger}$ \\
+T9 & Homing         & \gc{\$22=1}, then \gc{\$H} five times; mark the pen position.                        & X$-$/Y$-$ reached, spread $\leq \SI{0.1}{mm}$ \\
+\bottomrule
+\end{tabularx}\\[2pt]
+{\footnotesize $^{\dagger}$Diagonal motion: swap the M1/M2 plugs (power off). Wrong sign: flip the axis bit in \gc{\$3} (X $=1$, Y $=2$).}};
+
+% ===================================================================== TITLE BLOCK
+\foreach \x in {17.5, 22, 26.5, 30, 33, 36.5} { \draw (\x,0) -- (\x,2.6); }
+\node[font=\sffamily\bfseries\itshape\LARGE, anchor=west] at (0.5,1.75) {WIRING DIAGRAM};
+\node[font=\sffamily, anchor=west] at (0.5,0.7) {COREXY PEN PLOTTER \textendash\ ELECTRICAL SCHEMATIC};
+\foreach \x/\a/\b in {17.5/DRAWN BY/D. KETHEESVARAN, 22/CHECKED/K. \,\rule{1.6cm}{0.4pt}, 26.5/DATE/2026-12-28,
+                      30/SCALE/NTS, 33/REVISION/D.1, 36.5/SHEET NO./1 OF 1} {
+  \node[font=\scriptsize\sffamily, anchor=north west] at (\x+0.15,2.45) {\a};
+  \node[font=\small\sffamily, anchor=west] at (\x+0.15,0.8) {\b};
+}
+
+\end{circuitikz}
+\end{document}
